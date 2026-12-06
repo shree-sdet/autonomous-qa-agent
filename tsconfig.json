@@ -10,5 +10,8 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["automation/playwright/playwright.config.ts", "automation/playwright/tests/**/*.ts"]
+  "include": [
+  "automation/**/*.ts",
+  "packages/**/*.ts"
+]
 }

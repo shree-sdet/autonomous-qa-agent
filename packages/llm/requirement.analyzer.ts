@@ -7,21 +7,18 @@ import {
   type RequirementAnalysis
 } from '../schemas/requirement_testcase.schema';
 
-// Validate environment configuration
-const apiKey = process.env.OPENAI_API_KEY;
-const model = process.env.OPENAI_MODEL;
+let client: OpenAI | undefined;
 
-if (!apiKey) {
-  throw new Error('OPENAI_API_KEY is missing from environment variables.');
+function getClient(): OpenAI {
+  const apiKey = process.env.OPENAI_API_KEY;
+
+  if (!apiKey) {
+    throw new Error('OPENAI_API_KEY is missing from environment variables.');
+  }
+
+  client ??= new OpenAI({ apiKey });
+  return client;
 }
-
-if (!model) {
-  throw new Error('OPENAI_MODEL is missing from environment variables.');
-}
-
-const client = new OpenAI({
-  apiKey
-});
 
 export async function analyzeRequirement(
   userRequirement: string
@@ -31,7 +28,13 @@ export async function analyzeRequirement(
     throw new Error('Requirement cannot be empty.');
   }
 
-  const response = await client.responses.parse({
+  const model = process.env.OPENAI_MODEL;
+
+  if (!model) {
+    throw new Error('OPENAI_MODEL is missing from environment variables.');
+  }
+
+  const response = await getClient().responses.parse({
     model,
 
     instructions: `

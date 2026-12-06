@@ -1,0 +1,11 @@
+{
+  "feature": "User Registration",
+  "endpoint": "POST /api/register",
+  "method": "POST",
+  "description": "This API endpoint is used for user registration. A user must provide a valid email address and a password to register an account.",
+  "acceptanceCriteria": [
+    "User must provide a valid email.",
+    "Password is mandatory.",
+    "Duplicate email should be rejected."
+  ]
+}

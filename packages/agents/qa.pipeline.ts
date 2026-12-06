@@ -17,6 +17,34 @@ import {
 
 import { goldenDataset } from '../evaluations/golden.dataset';
 
+import {
+  retrieveDocuments
+} from '../rag/retrieval/document.retriever';
+import type {
+  RetrievedDocument
+} from '../rag/retrieval/document.retriever';
+
+import {
+  buildContext
+} from '../rag/retrieval/context.builder';
+
+export interface QAPipelineOptions {
+  useRag?: boolean;
+}
+
+export interface QAPipelineDependencies {
+  analyzeRequirement: typeof analyzeRequirement;
+  retrieveDocuments: typeof retrieveDocuments;
+  generateTestCases: typeof generateTestCases;
+  evaluateTestCases: typeof evaluateTestCases;
+}
+
+const defaultDependencies: QAPipelineDependencies = {
+  analyzeRequirement,
+  retrieveDocuments,
+  generateTestCases,
+  evaluateTestCases
+};
 
 // ==========================================
 // 1. Pipeline Result Type
@@ -30,14 +58,27 @@ export type QAPipelineResult = {
   testCases: TestCaseResponse | null;
 
   evaluation: EvaluationResult | null;
+  rag: {
+    enabled: boolean;
+    totalDocuments: number;
+    sources: string[];
+    results: {
+      source: string;
+      feature: string;
+      score: number;
+    }[];
+  };
 };
 
 // ==========================================
 // 2. Main QA Pipeline
 // ==========================================
 
+
 export async function runQAPipeline(
-  userRequirement: string
+  userRequirement: string,
+  options: QAPipelineOptions = {},
+  dependencies: QAPipelineDependencies = defaultDependencies
 ): Promise<QAPipelineResult> {
 
   if (!userRequirement.trim()) {
@@ -46,9 +87,11 @@ export async function runQAPipeline(
     );
   }
 
+  const useRag = options.useRag ?? false;
+
   // Step 1: Analyze the requirement
   const requirementAnalysis =
-    await analyzeRequirement(userRequirement);
+    await dependencies.analyzeRequirement(userRequirement);
 
   // Step 2: Check whether clarification is required
   if (
@@ -59,29 +102,69 @@ export async function runQAPipeline(
       status: 'needs_clarification',
       requirementAnalysis,
       testCases: null,
-      evaluation: null
+      evaluation: null,
+      rag: {
+        enabled: false,
+        totalDocuments: 0,
+        sources: [],
+        results: []
+      }
     };
   }
 
-  // Step 3: Generate test cases
-  const testCases = await generateTestCases(
-    requirementAnalysis
+  // Step 3: Retrieve supporting documentation when enabled
+  let retrievedContext;
+  let retrievedDocuments: RetrievedDocument[] = [];
+
+  if (useRag) {
+    console.log('\nRetrieving relevant documentation...');
+
+    retrievedDocuments = await dependencies.retrieveDocuments(
+      userRequirement,
+      {
+        topK: 3,
+        scoreThreshold: 0
+      }
+    );
+
+    retrievedContext = buildContext(retrievedDocuments);
+
+    console.log(
+      `Retrieved ${retrievedContext.totalDocuments} documents.`
+    );
+  }
+
+  // Step 4: Generate test cases
+  const testCases = await dependencies.generateTestCases(
+    requirementAnalysis,
+    retrievedContext
   );
 
-  // Step 4: Evaluate generated test cases
-  const evaluation = await evaluateTestCases({
+  // Step 5: Evaluate generated test cases
+  const evaluation = await dependencies.evaluateTestCases({
     requirementAnalysis,
     testCases
   });
 
-  // Step 5: Return the complete QA result
+  // Step 6: Return the complete QA result
   return {
     status: 'completed',
     requirementAnalysis,
     testCases,
-    evaluation
+    evaluation,
+    rag: {
+      enabled: useRag,
+      totalDocuments: retrievedContext?.totalDocuments ?? 0,
+      sources: retrievedContext?.sources ?? [],
+      results: retrievedDocuments.map(document => ({
+        source: document.source,
+        feature: document.feature,
+        score: document.score
+      }))
+    }
   };
 }
+
 
 
 

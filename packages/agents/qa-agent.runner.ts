@@ -194,7 +194,7 @@ if (process.argv.includes('--repeatability')) {
     // Step 2: Execute complete QA pipeline
     console.log('\nStarting QA pipeline...\n');
 
-    const result = await runQAPipeline(requirement);
+    const result = await runQAPipeline(requirement,{ useRag: true });
 
     // Step 3: Display requirement analysis
     console.log('\n========== REQUIREMENT ANALYSIS ==========');
@@ -221,6 +221,32 @@ if (process.argv.includes('--repeatability')) {
         });
       }
     }
+
+    console.log('\n========== RAG RETRIEVAL REPORT ==========');
+
+    console.log(
+      'RAG Enabled:',
+      result.rag.enabled
+    );
+
+    console.log(
+      'Retrieved Documents:',
+      result.rag.totalDocuments
+    );
+
+    console.log('Sources:');
+
+    result.rag.sources.forEach(source => {
+      console.log(`- ${source}`);
+    });
+
+    console.log('\nRetrieved Document Scores:');
+
+    result.rag.results.forEach(document => {
+      console.log(
+        `Source: ${document.source} | Feature: ${document.feature} | Score: ${document.score.toFixed(4)}`
+      );
+    });
 
     // Step 4: Handle clarification
     if (result.status === 'needs_clarification') {

@@ -2,7 +2,11 @@
   "name": "autonomous-qa-agent",
   "version": "1.0.0",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:rag": "tsx --test packages/rag/tests/*.test.ts",
+    "qa": "tsx packages/agents/qa-agent.runner.ts"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -14,8 +18,13 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "@qdrant/js-client-rest": "^1.20.0",
     "dotenv": "^18.0.10",
     "openai": "^7.57.0",
+    "voyageai": "^0.6.0",
     "zod": "^4.6.7"
+  },
+  "overrides": {
+    "undici": "7.30.2"
   }
 }
